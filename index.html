@@ -55,7 +55,7 @@
         </select>
         <button id="draw" class="primary">Aufgabe ziehen</button>
         <h2 class="gap">Geführte Session</h2>
-        <p class="muted">Mehrere Aufgaben nacheinander, mit Pausen und steigender Stufe. Ein Beweisfoto am Ende genügt.</p>
+        <p class="muted">Mehrere Aufgaben nacheinander, mit Pausen und steigender Stufe. Ein Foto oder Video am Ende genügt.</p>
         <label for="sessionLen">Länge</label>
         <select id="sessionLen">
           <option value="15">15 Minuten</option>
@@ -78,7 +78,7 @@
         <h2 id="taskText"></h2>
         <p id="clock" class="clock" hidden></p>
         <button id="startTimer" class="primary" hidden>Timer starten</button>
-        <button id="openCam" class="primary">Beweisfoto aufnehmen</button>
+        <button id="openCam" class="primary">Foto oder Video aufnehmen</button>
         <button id="pick">Foto auswählen</button>
         <button id="skip" class="link">Überspringen (ohne Strafe)</button>
         <p class="muted">Hör auf, sobald etwas weh tut oder sich taub anfühlt.</p>
@@ -130,7 +130,7 @@
       <p class="muted">Ausgeschaltete Kategorien werden nicht gezogen, gewürfelt oder in Sessions eingeplant.</p>
       <div id="cats"></div>
       <h3>Daten</h3>
-      <label class="check"><input id="autoDel" type="checkbox"> Beweisfotos nach dem Bestätigen nicht aufheben</label>
+      <label class="check"><input id="autoDel" type="checkbox"> Fotos und Videos nach dem Bestätigen nicht aufheben</label>
       <p class="muted">Alles liegt verschlüsselt nur auf diesem Gerät. Ohne PIN lässt es sich nicht wiederherstellen. Nach einer Minute im Hintergrund sperrt sich die App.</p>
       <button id="wipe" class="danger">Alles löschen</button>
     </section>
@@ -144,13 +144,16 @@
   </nav>
 </div>
 
-<div id="camera" class="overlay" role="dialog" aria-label="Beweisfoto" hidden>
+<div id="camera" class="overlay" role="dialog" aria-label="Beweis aufnehmen" hidden>
   <video id="video" autoplay playsinline muted></video>
   <img id="preview" alt="Vorschau des Beweisfotos" hidden>
+  <video id="previewVid" controls loop playsinline muted hidden></video>
+  <p id="recTime" role="timer"></p>
   <div class="bar" id="camBar">
     <button id="camClose">Abbrechen</button>
-    <button id="shoot" class="primary">Auslösen</button>
-    <button id="flip">Kamera drehen</button>
+    <button id="shoot" class="primary">Foto</button>
+    <button id="record" class="primary">Video</button>
+    <button id="flip">Drehen</button>
   </div>
   <div class="bar" id="okBar" hidden>
     <button id="retake">Verwerfen</button>
@@ -158,9 +161,10 @@
   </div>
 </div>
 
-<div id="viewer" class="overlay" role="dialog" aria-label="Foto" hidden>
+<div id="viewer" class="overlay" role="dialog" aria-label="Gespeicherter Beweis" hidden>
   <img id="viewImg" alt="Gespeichertes Beweisfoto">
-  <div class="bar"><button id="viewDel" class="danger">Foto löschen</button><button id="viewClose" class="primary">Schließen</button></div>
+  <video id="viewVid" controls loop playsinline muted hidden></video>
+  <div class="bar"><button id="viewDel" class="danger">Löschen</button><button id="viewClose" class="primary">Schließen</button></div>
 </div>
 
 <input id="file" type="file" accept="image/*" hidden>

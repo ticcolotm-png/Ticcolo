@@ -39,6 +39,8 @@ nav [aria-current] { color: var(--accent); font-weight: 650; }
 .overlay video, .overlay img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 .bar { display: flex; gap: .5rem; padding: .75rem; padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); background: var(--bg); }
 .bar button { flex: 1; padding: .5rem; font-size: .95rem; }
+#recTime { margin: 0; padding: .5rem; text-align: center; color: var(--danger); font-variant-numeric: tabular-nums; }
+#recTime:empty { display: none; }
 #cover { position: fixed; inset: 0; z-index: 20; background: var(--bg); }
 #toast { position: fixed; left: 1rem; right: 1rem; bottom: 6rem; z-index: 10; max-width: 32rem; margin: auto; padding: .8rem 1rem; border-radius: 10px; background: var(--text); color: var(--bg); text-align: center; }
 #toast:empty { display: none; }

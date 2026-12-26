@@ -129,7 +129,7 @@ $('pinForm').onsubmit = async e => {
   } finally { $('pinBtn').disabled = false; }
 };
 async function wipe() {
-  if (!confirm('Alle Fotos, Aufgaben und Punkte endgültig löschen? Das lässt sich nicht rückgängig machen.')) return;
+  if (!confirm('Alle Fotos, Videos, Aufgaben und Punkte endgültig löschen? Das lässt sich nicht rückgängig machen.')) return;
   await queue;
   await tx(['meta', 'photos'], 'readwrite', t => { t.objectStore('meta').clear(); t.objectStore('photos').clear(); });
   lock();
@@ -216,8 +216,8 @@ function render() {
     const li = el('li');
     li.append(el('p', l.text), el('p', `${new Date(l.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} · ${l.points} Punkte`, 'muted'));
     if (l.photo) {
-      const act = el('div', null, 'actions'), b = el('button', 'Foto ansehen');
-      b.onclick = () => guard(() => openViewer(l.photo));
+      const act = el('div', null, 'actions'), b = el('button', isVideo(l.type) ? 'Video ansehen' : 'Foto ansehen');
+      b.onclick = () => guard(() => openViewer(l.photo, l.type));
       act.append(b); li.append(act);
     }
     return li;
@@ -286,6 +286,7 @@ function drop(img) {
   const u = img.getAttribute('src');
   if (u) { URL.revokeObjectURL(u); urls.delete(u); }
   img.removeAttribute('src');
+  if (u && img.load) img.load();
 }
 function put(img, blob) {
   drop(img);
@@ -293,12 +294,15 @@ function put(img, blob) {
   urls.add(u); img.src = u;
 }
 function closeCamera() {
-  stopStream(); shot = undefined; drop($('preview')); $('camera').hidden = true;
+  cancelRec(); stopStream(); shot = undefined; drop($('preview')); drop($('previewVid')); $('camera').hidden = true;
 }
 function cameraMode(live) {
   $('camera').hidden = false;
   $('video').hidden = $('camBar').hidden = !live;
-  $('preview').hidden = $('okBar').hidden = live;
+  $('okBar').hidden = live;
+  const film = !live && isVideo(shot.type);
+  $('preview').hidden = live || film;
+  $('previewVid').hidden = !film;
 }
 $('openCam').onclick = async () => {
   stopBeat(); cameraMode(true);
@@ -307,6 +311,49 @@ $('openCam').onclick = async () => {
 };
 $('flip').onclick = () => guard(() => { facing = facing === 'user' ? 'environment' : 'user'; return startStream(); });
 $('camClose').onclick = $('retake').onclick = closeCamera;
+
+/* Video: nur aus der App-Kamera, ohne Ton und ohne Standortdaten. */
+const MAX_VIDEO = 60;
+const isVideo = type => !!type && type.startsWith('video/');
+let rec, recTimer;
+function recUi(on) {
+  $('shoot').disabled = $('flip').disabled = on;
+  $('record').textContent = on ? 'Stopp' : 'Video';
+  $('recTime').textContent = '';
+}
+function cancelRec() {
+  const r = rec;
+  rec = undefined;
+  clearInterval(recTimer);
+  if (r && r.state !== 'inactive') r.stop();
+  recUi(false);
+}
+$('record').onclick = () => guard(() => {
+  if (rec) { if (rec.state !== 'inactive') rec.stop(); return; }
+  if (!stream) throw new Error('Die Kamera ist noch nicht bereit.');
+  const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(t => window.MediaRecorder?.isTypeSupported(t));
+  if (!type) throw new Error('Dieser Browser kann keine Videos aufnehmen.');
+  const r = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 2_500_000 }), parts = [], began = Date.now();
+  r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+  r.onstop = () => {
+    if (rec !== r) return; // abgebrochen oder gesperrt: nichts behalten
+    cancelRec(); stopStream();
+    if (!parts.length) { closeCamera(); toast('Das Video ist leer. Bitte noch einmal aufnehmen.'); return; }
+    shot = new Blob(parts, { type: type.split(';')[0] });
+    put($('previewVid'), shot);
+    cameraMode(false);
+  };
+  r.start(1000);
+  rec = r;
+  recUi(true);
+  const show = () => {
+    const s = Math.floor((Date.now() - began) / 1000);
+    $('recTime').textContent = `● ${s} von ${MAX_VIDEO} Sekunden`;
+    if (s >= MAX_VIDEO && r.state !== 'inactive') r.stop();
+  };
+  show();
+  recTimer = setInterval(show, 250);
+});
 
 // Neu gezeichnet: Dadurch fallen Standort und andere Metadaten weg.
 async function capture(source, w, h) {
@@ -347,7 +394,7 @@ $('confirm').onclick = () => guard(async () => {
       if (s.lastDay !== today) s.streak = s.lastDay === yesterday() ? s.streak + 1 : 1;
       s.lastDay = today;
       s.points += pts;
-      s.log.unshift({ at: Date.now(), text: s.current.text, points: pts, photo: keep ? id : null });
+      s.log.unshift({ at: Date.now(), text: s.current.text, points: pts, photo: keep ? id : null, type: keep ? shot.type : null });
       s.current = null;
     }, keep ? { id, bytes } : null);
     closeCamera(); render();
@@ -355,19 +402,22 @@ $('confirm').onclick = () => guard(async () => {
   } finally { $('confirm').disabled = false; }
 });
 
-async function openViewer(id) {
+async function openViewer(id, type = 'image/jpeg') {
   const box = await get('photos', id);
-  if (!box) throw new Error('Foto nicht gefunden.');
+  if (!box) throw new Error('Beweis nicht gefunden.');
   const plain = await unseal(box);
   if (!key) return;
   viewed = id;
-  put($('viewImg'), new Blob([plain], { type: 'image/jpeg' }));
+  const film = isVideo(type);
+  put($(film ? 'viewVid' : 'viewImg'), new Blob([plain], { type: type || 'image/jpeg' }));
+  $('viewImg').hidden = film;
+  $('viewVid').hidden = !film;
   $('viewer').hidden = false;
 }
-function closeViewer() { viewed = undefined; drop($('viewImg')); $('viewer').hidden = true; }
+function closeViewer() { viewed = undefined; drop($('viewImg')); drop($('viewVid')); $('viewer').hidden = true; }
 $('viewClose').onclick = closeViewer;
 $('viewDel').onclick = () => guard(async () => {
-  if (!confirm('Dieses Foto endgültig löschen? Die Punkte bleiben.')) return;
+  if (!confirm('Diesen Beweis endgültig löschen? Die Punkte bleiben.')) return;
   const id = viewed;
   await commit(s => { for (const l of s.log) if (l.photo === id) l.photo = null; }, { remove: id });
   closeViewer(); render();
