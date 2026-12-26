@@ -1,22 +1,25 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const LOCK_AFTER = 60_000;
+// Erste Zeile: Titel. Danach die Schritte und die Zeile „Beweis:“.
 const DEFAULTS = [
-  [1, 0, 'Balance: Lege ein zusammengerolltes Paar Socken auf deinen steifen Penis und halte es 30 Sekunden oben.', 'balance'],
-  [1, 0, 'Handtuchhalter: Hänge einen Waschlappen darüber und halte ihn 20 Sekunden ohne Hände.', 'balance'],
-  [1, 5, 'Langsam anfangen: 5 Minuten nur mit den Fingerspitzen, ohne fest zuzugreifen.', 'technik'],
-  [1, 0, 'Verkleidung: Bastle ihm aus Papier einen kleinen Hut und setz ihn auf.', 'spass'],
-  [1, 0, 'Muskelspiel: Lass ihn 20-mal hintereinander ohne Hände wippen.', 'spass'],
-  [2, 10, 'Ausdauer: Berühre dich 10 Minuten lang, ohne zu kommen.', 'ausdauer'],
-  [2, 8, 'Falsche Hand: 8 Minuten nur mit deiner schwächeren Hand.', 'technik'],
-  [2, 6, 'Zeitlupe: 6 Minuten so langsam wie möglich. Schneller werden zählt nicht.', 'technik'],
-  [2, 0, 'Edging: Bring dich 2-mal kurz vor den Höhepunkt und hör jeweils rechtzeitig auf.', 'edging'],
-  [2, 0, 'Schweres Handtuch: Halte ein kleines, trockenes Handtuch 30 Sekunden ohne Hände.', 'balance'],
-  [3, 20, 'Langstrecke: Bleib 20 Minuten erregt, ohne zu kommen. Kurze Pausen sind erlaubt.', 'ausdauer'],
-  [3, 0, 'Edging-Serie: Bring dich 5-mal kurz vor den Höhepunkt, mit je einer Minute Pause.', 'edging'],
-  [3, 10, 'Freihändig: Bleib 10 Minuten nur mit Fantasie erregt, ohne dich zu berühren.', 'ausdauer'],
-  [3, 15, 'Stopp und Start: 15 Minuten im Wechsel, eine Minute berühren und eine Minute Pause.', 'technik']
+  [1, 0, 'Socken-Balance\n1. Stell dich aufrecht hin, Füße schulterbreit.\n2. Leg ein zusammengerolltes Paar Socken auf deinen steifen Penis.\n3. Hände auf den Rücken und 30 Sekunden halten. Fällt es runter, beginnst du neu.\nBeweis: Video, auf dem die Socken mindestens 10 Sekunden oben bleiben.', 'balance'],
+  [1, 0, 'Handtuchhalter\n1. Stell dich aufrecht hin.\n2. Häng einen trockenen Waschlappen über deinen steifen Penis.\n3. Nimm die Hände weg und zähl laut bis 20.\nBeweis: Foto von der Seite, der Waschlappen hängt frei.', 'balance'],
+  [1, 5, 'Nur Fingerspitzen\n1. Setz dich bequem hin und nimm Gleitgel, wenn du magst.\n2. Streich mit zwei Fingerspitzen von der Wurzel bis zur Eichel und zurück, etwa 4 Sekunden pro Runde.\n3. Kreise nach jeder zehnten Runde 10 Sekunden um die Eichel.\n4. Bleib 5 Minuten dabei, ohne zuzugreifen.\nBeweis: Foto direkt nach Ablauf des Timers.', 'technik'],
+  [1, 0, 'Papierhut\n1. Falte aus einem Blatt Papier einen Hut, etwa 5 cm breit.\n2. Mal ihm mit Stift ein Muster auf.\n3. Setz ihn auf die Eichel und lass ihn 10 Sekunden ohne Festhalten sitzen.\nBeweis: Foto von vorn mit Hut.', 'spass'],
+  [1, 0, '20-mal wippen\n1. Stell dich hin, Hände in die Hüften.\n2. Spann den Beckenboden an, als würdest du Urin zurückhalten, damit dein steifer Penis nach oben wippt.\n3. Mach 2 Durchgänge mit je 10 Wippern, dazwischen 20 Sekunden Pause.\nBeweis: Video von mindestens 5 Wippern hintereinander.', 'spass'],
+  [2, 10, '10 Minuten durchhalten\n1. Setz dich hin und umfass deinen Penis mit der ganzen Hand, locker.\n2. Minute 1 bis 4: eine Bewegung pro Sekunde.\n3. Minute 5 bis 8: drei Bewegungen in zwei Sekunden.\n4. Minute 9 und 10: wieder eine Bewegung pro Sekunde. Nicht kommen.\nBeweis: Foto direkt nach Ablauf des Timers, noch steif.', 'ausdauer'],
+  [2, 8, 'Falsche Hand\n1. Leg deine stärkere Hand unter den Oberschenkel. Sie bleibt dort.\n2. Umfass deinen Penis mit der schwächeren Hand.\n3. 4 Minuten lang eine Bewegung pro Sekunde über die ganze Länge.\n4. 4 Minuten lang nur die obere Hälfte, gleiches Tempo.\nBeweis: Foto mit der schwächeren Hand am Penis.', 'technik'],
+  [2, 6, 'Zeitlupe\n1. Leg dich auf den Rücken.\n2. Umfass deinen Penis locker mit der ganzen Hand.\n3. Zähl 5 Sekunden aufwärts und 5 Sekunden abwärts, also 6 Runden pro Minute.\n4. Bleib 6 Minuten in diesem Tempo. Wirst du schneller, mach 10 Sekunden Pause.\nBeweis: Video von zwei vollständigen Runden, etwa 20 Sekunden.', 'technik'],
+  [2, 0, 'Zweimal stoppen\n1. Berühr dich in deinem normalen Tempo, bis du auf einer Skala von 1 bis 10 bei 8 bist.\n2. Nimm die Hand weg und warte 45 Sekunden.\n3. Mach dasselbe noch einmal, diesmal bis 9.\n4. Warte wieder 45 Sekunden. Nicht kommen.\nBeweis: Foto nach dem zweiten Stopp, ohne Hand.', 'edging'],
+  [2, 0, 'Schweres Handtuch\n1. Stell dich aufrecht hin.\n2. Häng ein kleines, trockenes Gästehandtuch mittig über deinen steifen Penis.\n3. Hände hinter den Kopf und 30 Sekunden halten. Du hast 3 Versuche.\nBeweis: Video, auf dem das Handtuch mindestens 10 Sekunden hängt.', 'balance'],
+  [3, 20, '20-Minuten-Langstrecke\n1. Minute 1 bis 5: ganze Hand, eine Bewegung pro Sekunde.\n2. Minute 6 bis 10: nur Daumen und Zeigefinger, gleiches Tempo.\n3. Minute 11 bis 15: ganze Hand, drei Bewegungen in zwei Sekunden.\n4. Minute 16 bis 20: Zeitlupe, 5 Sekunden pro Richtung.\n5. Bist du kurz davor, 30 Sekunden Pause. Nicht kommen.\nBeweis: Foto direkt nach Ablauf des Timers, noch steif.', 'ausdauer'],
+  [3, 15, 'Fünfmal an die Grenze\n1. Berühr dich, bis du auf einer Skala von 1 bis 10 bei 9 bist.\n2. Nimm die Hand sofort weg und warte 60 Sekunden.\n3. Wiederhole das, bis du 5 Stopps geschafft hast. Zähl laut mit.\n4. Bleibt danach Zeit, mach bis zum Ende in Zeitlupe weiter. Nicht kommen.\nBeweis: Foto nach dem fünften Stopp, zeig dabei fünf Finger.', 'edging'],
+  [3, 10, 'Freihändig\n1. Leg dich auf den Rücken, beide Hände unter den Kopf.\n2. Stell dir eine Szene genau vor: Ort, Person, was als Erstes passiert.\n3. Spann einmal pro Minute 10-mal kurz den Beckenboden an.\n4. Bleib 10 Minuten steif, ohne dich zu berühren.\nBeweis: Foto direkt nach Ablauf des Timers, ohne Hand am Penis.', 'ausdauer'],
+  [3, 15, 'Stopp und Start\n1. Ungerade Minuten (1, 3, 5 …): ganze Hand, drei Bewegungen in zwei Sekunden.\n2. Gerade Minuten (2, 4, 6 …): Hände flach auf die Oberschenkel, nicht berühren.\n3. Wechsle ab Minute 9 in den ungeraden Minuten zur schwächeren Hand.\n4. Halte die 15 Minuten durch, ohne zu kommen.\nBeweis: Foto in einer Pause oder am Ende, Hände auf den Oberschenkeln.', 'technik']
 ];
+const title = text => text.split('\n')[0];
+const steps = text => text.split('\n').slice(1).join('\n');
 
 let db, key, state, stream, shot, editId, viewed, picking = false, hiddenAt = 0, facing = 'environment', wakeLock;
 const urls = new Set();
@@ -87,7 +90,7 @@ function lock() {
   key = state = undefined;
   resetTaskForm();
   for (const id of ['taskList', 'logList']) $(id).replaceChildren();
-  $('taskText').textContent = $('sText').textContent = '';
+  for (const id of ['taskText', 'taskSteps', 'sText', 'sSteps']) $(id).textContent = '';
   keepAwake();
   showLock();
 }
@@ -188,7 +191,7 @@ function render() {
   $('idle').hidden = !!c || !!state.session;
   $('active').hidden = !c;
   renderPlay();
-  if (c) { $('taskMeta').textContent = describe(c); $('taskText').textContent = c.text; }
+  if (c) { $('taskMeta').textContent = describe(c); $('taskText').textContent = title(c.text); $('taskSteps').textContent = steps(c.text); }
   tick();
 
   $('taskList').replaceChildren(...state.tasks.map(t => {
@@ -207,14 +210,20 @@ function render() {
       render();
     });
     act.append(ed, del);
-    li.append(el('p', t.text), el('p', describe(t), 'muted'), act);
+    li.append(el('p', title(t.text)), el('p', describe(t), 'muted'));
+    if (steps(t.text)) {
+      const more = el('details');
+      more.append(el('summary', 'Schritte'), el('p', steps(t.text), 'steps'));
+      li.append(more);
+    }
+    li.append(act);
     return li;
   }));
 
   $('logEmpty').hidden = state.log.length > 0;
   $('logList').replaceChildren(...state.log.map(l => {
     const li = el('li');
-    li.append(el('p', l.text), el('p', `${new Date(l.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} · ${l.points} Punkte`, 'muted'));
+    li.append(el('p', title(l.text)), el('p', `${new Date(l.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} · ${l.points} Punkte`, 'muted'));
     if (l.photo) {
       const act = el('div', null, 'actions'), b = el('button', isVideo(l.type) ? 'Video ansehen' : 'Foto ansehen');
       b.onclick = () => guard(() => openViewer(l.photo, l.type));

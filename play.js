@@ -5,13 +5,37 @@ const allowed = cat => !state.off.includes(cat);
 const pick1 = list => list[Math.floor(Math.random() * list.length)];
 const between = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
+// Startaufgaben der früheren Versionen, gleiche Reihenfolge wie DEFAULTS.
+const OLD_TEXTS = [
+  'Balance: Lege ein zusammengerolltes Paar Socken auf deinen steifen Penis und halte es 30 Sekunden oben.',
+  'Handtuchhalter: Hänge einen Waschlappen darüber und halte ihn 20 Sekunden ohne Hände.',
+  'Langsam anfangen: 5 Minuten nur mit den Fingerspitzen, ohne fest zuzugreifen.',
+  'Verkleidung: Bastle ihm aus Papier einen kleinen Hut und setz ihn auf.',
+  'Muskelspiel: Lass ihn 20-mal hintereinander ohne Hände wippen.',
+  'Ausdauer: Berühre dich 10 Minuten lang, ohne zu kommen.',
+  'Falsche Hand: 8 Minuten nur mit deiner schwächeren Hand.',
+  'Zeitlupe: 6 Minuten so langsam wie möglich. Schneller werden zählt nicht.',
+  'Edging: Bring dich 2-mal kurz vor den Höhepunkt und hör jeweils rechtzeitig auf.',
+  'Schweres Handtuch: Halte ein kleines, trockenes Handtuch 30 Sekunden ohne Hände.',
+  'Langstrecke: Bleib 20 Minuten erregt, ohne zu kommen. Kurze Pausen sind erlaubt.',
+  'Edging-Serie: Bring dich 5-mal kurz vor den Höhepunkt, mit je einer Minute Pause.',
+  'Freihändig: Bleib 10 Minuten nur mit Fantasie erregt, ohne dich zu berühren.',
+  'Stopp und Start: 15 Minuten im Wechsel, eine Minute berühren und eine Minute Pause.'
+];
+
 /* Ergänzt fehlende Felder, damit Daten aus der ersten Version weiter funktionieren. */
 function upgrade(s) {
   s.off ??= [];
   s.mode ??= 'list';
   s.session ??= null;
   s.beat ??= { out: 'vib', bpm: 60, vary: false };
-  for (const t of s.tasks) t.cat ??= DEFAULTS.find(d => d[2] === t.text)?.[3] || 'eigene';
+  for (const t of s.tasks) {
+    const d = DEFAULTS[OLD_TEXTS.indexOf(t.text)];
+    t.cat ??= d?.[3] || 'eigene';
+    if (!d) continue; // eigene oder bearbeitete Aufgaben bleiben, wie sie sind
+    t.minutes ||= d[1];
+    t.text = d[2];
+  }
   // Eine unterbrochene Session startet immer pausiert.
   if (s.session?.endsAt) {
     s.session.left = Math.max(1000, s.session.endsAt - Date.now());
@@ -22,30 +46,42 @@ function upgrade(s) {
 
 /* ---------- Würfelmodus ---------- */
 const DICE = {
-  action: ['Nur mit den Fingerspitzen', 'Nur mit deiner schwächeren Hand', 'Mit der ganzen Hand, aber ganz locker', 'Mit beiden Händen', 'Nur mit Daumen und Zeigefinger'],
-  tempo: [
-    { text: 'in Zeitlupe', bpm: 35 }, { text: 'gemütlich', bpm: 60 },
-    { text: 'zügig', bpm: 90 }, { text: 'mit wechselndem Tempo', bpm: 60, vary: true }
+  place: ['Setz dich auf einen Stuhl, Füße flach auf den Boden.', 'Leg dich auf den Rücken, Beine leicht gespreizt.', 'Stell dich aufrecht hin, Füße schulterbreit.'],
+  action: [
+    ['Fingerspitzen', 'Benutz nur die Fingerspitzen von Zeige- und Mittelfinger.'],
+    ['Schwächere Hand', 'Umfass deinen Penis mit der schwächeren Hand. Die andere bleibt auf dem Oberschenkel.'],
+    ['Lockerer Griff', 'Umfass deinen Penis mit der ganzen Hand, so locker, dass sie gerade noch anliegt.'],
+    ['Beide Hände', 'Leg eine Hand an die Wurzel und die andere direkt darüber. Beweg beide zusammen.'],
+    ['Zwei Finger', 'Bild mit Daumen und Zeigefinger einen lockeren Ring direkt unter der Eichel.']
   ],
+  tempo: [
+    { name: 'Zeitlupe', text: 'Eine Bewegung alle 2 Sekunden (Takt 30).', bpm: 30 },
+    { name: 'gemütlich', text: 'Eine Bewegung pro Sekunde (Takt 60).', bpm: 60 },
+    { name: 'zügig', text: 'Drei Bewegungen in 2 Sekunden (Takt 90).', bpm: 90 },
+    { name: 'Tempowechsel', text: 'Folge dem Taktgeber, bei „Stopp“ Hände weg. Ohne Takt: 30 Sekunden langsam, 30 Sekunden zügig im Wechsel.', bpm: 60, vary: true }
+  ],
+  // [Kategorie, Anweisung(Minuten, Stufe), Beweis]
   rule: [
-    ['ausdauer', 'Nicht kommen.'],
-    ['ausdauer', 'Bleib die ganze Zeit erregt, aber komm nicht.'],
-    ['edging', 'Bring dich einmal kurz vor den Höhepunkt und hör rechtzeitig auf.'],
-    ['edging', 'Werde zum Ende hin immer erregter und stopp kurz vorher.'],
-    ['technik', 'Mach nach jeder Minute 10 Sekunden Pause.'],
-    ['technik', 'Atme dabei die ganze Zeit langsam und tief.'],
-    ['spass', 'Lass die Augen geschlossen.'],
-    ['spass', 'Summ dabei ein Lied.']
+    ['ausdauer', m => `Halte ${m} Minuten durch, ohne zu kommen. Bist du kurz davor, 20 Sekunden Pause.`, 'Foto direkt nach Ablauf des Timers, noch steif.'],
+    ['ausdauer', m => `Bleib alle ${m} Minuten steif. In der letzten Minute nimmst du die Hand ganz weg.`, 'Foto am Ende, ohne Hand am Penis.'],
+    ['edging', (m, l) => `Geh ${['einmal', 'zweimal', 'dreimal'][l - 1]} bis 9 auf einer Skala von 1 bis 10. Danach jeweils Hand weg und 45 Sekunden warten. Nicht kommen.`, 'Foto nach dem letzten Stopp, ohne Hand.'],
+    ['edging', m => `Steigere dich über ${m} Minuten langsam von 3 auf 9 (Skala 1 bis 10). Bei 9 sofort Hand weg.`, 'Foto direkt nach dem Stopp.'],
+    ['technik', () => 'Mach nach jeder vollen Minute 10 Sekunden Pause, Hand flach auf den Bauch.', 'Video von 10 Sekunden in Griff und Tempo.'],
+    ['technik', () => 'Atme 4 Sekunden ein und 6 Sekunden aus, die ganze Zeit.', 'Video von zwei Atemzügen, etwa 20 Sekunden.'],
+    ['spass', () => 'Augen zu, bis der Timer endet. Schaust du hin, 10 Sekunden Pause.', 'Foto am Ende.'],
+    ['spass', () => 'Summ dabei zweimal ein ganzes Lied. Beweg dich im Refrain doppelt so langsam.', 'Foto am Ende, Daumen hoch.']
   ],
   minutes: { 1: [3, 5], 2: [6, 10], 3: [12, 20] }
 };
 function rollDice(level, minutes) {
   const rules = DICE.rule.filter(r => allowed(r[0]));
   if (!rules.length) return null;
-  const lv = level || between(1, 3), tempo = pick1(DICE.tempo), [cat, rule] = pick1(rules);
+  const lv = level || between(1, 3), min = minutes || between(...DICE.minutes[lv]);
+  const [grip, how] = pick1(DICE.action), tempo = pick1(DICE.tempo), [cat, rule, proof] = pick1(rules);
+  const list = [pick1(DICE.place), how, tempo.text, rule(min, lv)].map((x, i) => `${i + 1}. ${x}`);
   return {
-    id: 'dice', cat, level: lv, minutes: minutes || between(...DICE.minutes[lv]),
-    text: `${pick1(DICE.action)}, ${tempo.text}. ${rule}`, bpm: tempo.bpm, vary: !!tempo.vary
+    id: 'dice', cat, level: lv, minutes: min, bpm: tempo.bpm, vary: !!tempo.vary,
+    text: [`${grip}, ${tempo.name}`, ...list, `Beweis: ${proof}`].join('\n')
   };
 }
 function applyTempo(s, t) {
@@ -55,7 +91,7 @@ function applyTempo(s, t) {
 /* ---------- Geführte Session ---------- */
 const PAUSE = 1, MIN_STEP = 3;
 function planSession(total) {
-  const steps = [], used = new Set();
+  const plan = [], used = new Set();
   let rest = total;
   while (rest >= MIN_STEP) {
     const done = (total - rest) / total, level = done < 1 / 3 ? 1 : done < 2 / 3 ? 2 : 3;
@@ -71,18 +107,18 @@ function planSession(total) {
     const step = list.length && (!dice || Math.random() < 0.5) ? pick1(list) : dice || (pool.length ? pick1(pool) : null);
     if (!step) break;
     used.add(step.id);
-    if (steps.length) steps.push({ pause: true, minutes: PAUSE, text: 'Pause: Hände weg und durchatmen.' });
-    steps.push(step);
+    if (plan.length) plan.push({ pause: true, minutes: PAUSE, text: 'Pause: Hände weg und durchatmen.' });
+    plan.push(step);
     rest -= step.minutes + PAUSE;
   }
-  return steps;
+  return plan;
 }
 $('sessionStart').onclick = () => guard(async () => {
-  const steps = planSession(+$('sessionLen').value);
-  if (!steps.length) return toast('Dafür gibt es keine passenden Aufgaben. Schalte unter „Mehr“ Kategorien ein.');
+  const plan = planSession(+$('sessionLen').value);
+  if (!plan.length) return toast('Dafür gibt es keine passenden Aufgaben. Schalte unter „Mehr“ Kategorien ein.');
   await commit(s => {
-    s.session = { steps, i: 0, endsAt: null, left: steps[0].minutes * 60_000, points: 0, done: 0, spent: 0 };
-    applyTempo(s, steps[0]);
+    s.session = { steps: plan, i: 0, endsAt: null, left: plan[0].minutes * 60_000, points: 0, done: 0, spent: 0 };
+    applyTempo(s, plan[0]);
   });
   render();
 });
@@ -145,7 +181,9 @@ function renderSession() {
   if (!x) return;
   const step = x.steps[x.i], tasks = x.steps.filter(t => !t.pause), nr = x.steps.slice(0, x.i + 1).filter(t => !t.pause).length;
   $('sMeta').textContent = step.pause ? `Pause nach Aufgabe ${nr} von ${tasks.length}` : `Aufgabe ${nr} von ${tasks.length} · ${describe(step)}`;
-  $('sText').textContent = step.text;
+  $('sText').textContent = title(step.text);
+  // In der Session gibt es nur einen Beweis am Ende.
+  $('sSteps').textContent = steps(step.text).split('\n').filter(z => !z.startsWith('Beweis:')).join('\n');
   $('sGo').textContent = x.endsAt ? 'Anhalten' : x.i || x.left < step.minutes * 60_000 ? 'Weiter' : 'Session starten';
   tickSession();
 }

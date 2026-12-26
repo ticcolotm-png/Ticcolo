@@ -67,6 +67,7 @@
       <div id="session" hidden>
         <p id="sMeta" class="muted"></p>
         <h2 id="sText"></h2>
+        <p id="sSteps" class="steps"></p>
         <p id="sClock" class="clock"></p>
         <button id="sGo" class="primary">Session starten</button>
         <button id="sSkip">Diesen Schritt überspringen (ohne Strafe)</button>
@@ -76,6 +77,7 @@
       <div id="active" hidden>
         <p id="taskMeta" class="muted"></p>
         <h2 id="taskText"></h2>
+        <p id="taskSteps" class="steps"></p>
         <p id="clock" class="clock" hidden></p>
         <button id="startTimer" class="primary" hidden>Timer starten</button>
         <button id="openCam" class="primary">Foto oder Video aufnehmen</button>
@@ -102,8 +104,8 @@
     <section id="view-tasks" hidden>
       <h2>Aufgaben</h2>
       <form id="taskForm">
-        <label for="tText">Aufgabe</label>
-        <textarea id="tText" rows="3" maxlength="400" required></textarea>
+        <label for="tText">Aufgabe (erste Zeile: Titel, darunter die Schritte)</label>
+        <textarea id="tText" rows="6" maxlength="800" required></textarea>
         <div class="row">
           <div><label for="tLevel">Stufe</label>
             <select id="tLevel"><option value="1">1 – Leicht</option><option value="2">2 – Mittel</option><option value="3">3 – Schwer</option></select></div>
